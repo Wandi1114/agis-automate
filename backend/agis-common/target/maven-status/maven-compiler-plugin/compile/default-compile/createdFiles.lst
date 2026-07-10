@@ -1,0 +1,14 @@
+com/agis/common/repo/ConnectionRepository.class
+com/agis/common/entity/ConnectionEntity.class
+com/agis/common/model/WorkflowDefinition.class
+com/agis/common/entity/WorkflowEntity.class
+com/agis/common/catalog/ConnectorCatalog.class
+com/agis/common/repo/WorkflowRunRepository.class
+com/agis/common/queue/RunQueue.class
+com/agis/common/repo/StepRunRepository.class
+com/agis/common/entity/WorkflowRunEntity.class
+com/agis/common/catalog/ConnectorCatalog$ConnectorInfo.class
+com/agis/common/model/StepDefinition.class
+com/agis/common/entity/StepRunEntity.class
+com/agis/common/repo/WorkflowRepository.class
+com/agis/common/model/TriggerDefinition.class
