@@ -1,7 +1,0 @@
-com/agis/engine/core/WorkflowRunnerTest.class
-com/agis/engine/connector/jira/JiraConnectorsTest.class
-com/agis/engine/core/WorkflowRunnerTest$2.class
-com/agis/engine/core/ExpressionResolverTest.class
-com/agis/engine/connector/email/EmailSendConnectorTest.class
-com/agis/engine/core/WorkflowRunnerTest$1.class
-com/agis/engine/connector/http/HttpRequestConnectorTest.class
