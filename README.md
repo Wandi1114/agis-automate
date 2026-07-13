@@ -111,6 +111,7 @@ combined with `&&` / `||`.
 | `jira.createIssue` | JIRA `{siteUrl, email, apiToken}` | project, issueType, summary, description |
 | `jira.searchIssues` | JIRA | jql, maxResults → `{issues: [...]}` |
 | `jira.addComment` | JIRA | issueKey, body |
+| `json.parse` | — | content (JSON string or object), schema (optional, JSON-Schema subset: type/properties/items/required) → the parsed value itself; in the editor, paste a sample payload to generate the schema and the structure is offered in the expression picker |
 | `control.if` | — | condition, then[], else[] |
 | `control.foreach` | — | items (array expression), steps[] |
 
@@ -139,3 +140,4 @@ cd frontend && npm run build     # type-check + production build
 ```
 
 Design docs: `docs/superpowers/specs/`, implementation plan: `docs/superpowers/plans/`.
+Workflow design guide (for workflow authors): `docs/workflow-design-guide.md`.

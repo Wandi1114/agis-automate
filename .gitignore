@@ -28,3 +28,18 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### JetBrains ###
+.idea/
+*.iml
+
+### Maven ###
+target/
+
+### Node / frontend ###
+node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+
+### Claude Code worktrees ###
+.claude/worktrees/

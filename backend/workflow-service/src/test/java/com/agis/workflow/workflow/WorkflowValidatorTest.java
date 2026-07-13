@@ -119,6 +119,39 @@ class WorkflowValidatorTest {
     }
 
     @Test
+    void acceptsDeclaredVariablesAndSetVariable() throws Exception {
+        List<FieldError> errors = validate("""
+                { "name": "x", "trigger": {"type": "manual"},
+                  "variables": { "counter": 0 },
+                  "steps": [ { "id": "s1", "type": "control.setVariable",
+                               "inputs": {"name": "counter", "value": 1} } ] }
+                """);
+        assertThat(errors).isEmpty();
+    }
+
+    @Test
+    void rejectsInvalidVariableName() throws Exception {
+        List<FieldError> errors = validate("""
+                { "name": "x", "trigger": {"type": "manual"},
+                  "variables": { "1bad name": 0 },
+                  "steps": [ { "id": "s1", "type": "http.request", "inputs": {} } ] }
+                """);
+        assertThat(errors).extracting(FieldError::message)
+                .anyMatch(m -> m.contains("Invalid variable name"));
+    }
+
+    @Test
+    void rejectsSetVariableForUndeclaredName() throws Exception {
+        List<FieldError> errors = validate("""
+                { "name": "x", "trigger": {"type": "manual"},
+                  "steps": [ { "id": "s1", "type": "control.setVariable",
+                               "inputs": {"name": "ghost", "value": 1} } ] }
+                """);
+        assertThat(errors).extracting(FieldError::message)
+                .anyMatch(m -> m.contains("'ghost' is not declared"));
+    }
+
+    @Test
     void rejectsForeachWithoutItems() throws Exception {
         List<FieldError> errors = validate("""
                 { "name": "x", "trigger": {"type": "manual"},

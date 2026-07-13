@@ -54,6 +54,7 @@ public class StepExecutor {
         switch (step.getType()) {
             case StepDefinition.TYPE_IF -> executeIf(runId, step, ctx);
             case StepDefinition.TYPE_FOREACH -> executeForeach(runId, step, ctx);
+            case StepDefinition.TYPE_SET_VARIABLE -> executeSetVariable(runId, step, ctx);
             default -> executeConnector(runId, step, ctx);
         }
     }
@@ -98,6 +99,24 @@ public class StepExecutor {
         for (int i = 0; i < items.size(); i++) {
             RunContext child = ctx.childScope(items.get(i), i);
             executeAll(runId, step.getSteps(), child);
+        }
+    }
+
+    private void executeSetVariable(UUID runId, StepDefinition step, RunContext ctx) {
+        StepRunEntity record = newRecord(runId, step);
+        try {
+            JsonNode resolved = resolver.resolve(step.getInputs(), ctx);
+            JsonNode name = resolved.get("name");
+            if (name == null || !name.isTextual() || name.asText().isBlank()) {
+                throw new EngineException("control.setVariable '" + step.getId() + "' requires a 'name' input");
+            }
+            JsonNode value = resolved.has("value") ? resolved.get("value") : JsonNodeFactory.instance.nullNode();
+            ctx.setVariable(name.asText(), value);
+            succeed(record, resolved, resolved);
+            ctx.putStepOutput(step.getId(), resolved);
+        } catch (Exception e) {
+            fail(record, e.getMessage());
+            throw new StepFailedException(step.getId(), e.getMessage(), e);
         }
     }
 

@@ -19,12 +19,30 @@ import java.util.List;
 public class ConnectionController {
 
     private final ConnectionService service;
+    private final ConnectionTester tester;
 
-    public ConnectionController(ConnectionService service) {
+    public ConnectionController(ConnectionService service, ConnectionTester tester) {
         this.service = service;
+        this.tester = tester;
     }
 
     public record CreateConnectionRequest(String name, String type, JsonNode config) {
+    }
+
+    public record TestConnectionRequest(String type, JsonNode config) {
+    }
+
+    /** Live-checks a connection config without saving it. */
+    @PostMapping("/test")
+    public ConnectionTester.TestResult test(@RequestBody TestConnectionRequest request) {
+        return tester.test(request.type(), request.config());
+    }
+
+    /** Re-tests an already saved connection using its stored (unredacted) config. */
+    @PostMapping("/{name}/test")
+    public ConnectionTester.TestResult testExisting(@PathVariable String name) {
+        ConnectionEntity entity = service.getByName(name);
+        return tester.test(entity.getType(), entity.getConfig());
     }
 
     @PostMapping

@@ -3,6 +3,7 @@ import type {
   ConnectorInfo,
   FieldError,
   RunDetail,
+  TestResult,
   Workflow,
   WorkflowRun,
 } from "../types";
@@ -56,6 +57,13 @@ export const api = {
   getRun: (id: string) => request<RunDetail>(`/api/runs/${id}`),
 
   listConnections: () => request<Connection[]>("/api/connections"),
+  testConnection: (type: string, config: unknown) =>
+    request<TestResult>("/api/connections/test", {
+      method: "POST",
+      body: JSON.stringify({ type, config }),
+    }),
+  testSavedConnection: (name: string) =>
+    request<TestResult>(`/api/connections/${name}/test`, { method: "POST", body: "{}" }),
   createConnection: (name: string, type: string, config: unknown) =>
     request<Connection>("/api/connections", {
       method: "POST",

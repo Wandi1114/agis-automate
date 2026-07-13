@@ -53,6 +53,12 @@ public class ConnectionService {
         return connections.findAll().stream().map(ConnectionService::redacted).toList();
     }
 
+    /** The stored entity with its full (unredacted) config — server-side use only. */
+    public ConnectionEntity getByName(String name) {
+        return connections.findByName(name)
+                .orElseThrow(() -> new NotFoundException("Connection '" + name + "' not found"));
+    }
+
     public void delete(String name) {
         ConnectionEntity entity = connections.findByName(name)
                 .orElseThrow(() -> new NotFoundException("Connection '" + name + "' not found"));

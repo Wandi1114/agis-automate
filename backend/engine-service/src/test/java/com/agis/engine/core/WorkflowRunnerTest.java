@@ -83,8 +83,9 @@ class WorkflowRunnerTest {
         when(workflows.findById(workflow.getId())).thenReturn(Optional.of(workflow));
 
         ConnectorRegistry registry = new ConnectorRegistry(List.of(conns));
-        StepExecutor executor = new StepExecutor(new ExpressionResolver(), registry, connections, stepRuns);
-        return new WorkflowRunner(runs, workflows, executor, mapper);
+        ExpressionResolver resolver = new ExpressionResolver();
+        StepExecutor executor = new StepExecutor(resolver, registry, connections, stepRuns);
+        return new WorkflowRunner(runs, workflows, executor, resolver, mapper);
     }
 
     @Test
@@ -145,6 +146,59 @@ class WorkflowRunnerTest {
         assertThat(children.get(0).getOutput().get("name").asText()).isEqualTo("x");
         assertThat(children.get(1).getOutput().get("name").asText()).isEqualTo("y");
         assertThat(children.get(1).getOutput().get("i").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void variablesResolveFromInitialValuesAndTrigger() throws Exception {
+        WorkflowRunner runner = runnerWith("""
+                { "name": "t", "trigger": {"type": "manual"},
+                  "variables": { "threshold": 3, "source": "{{trigger.kind}}" },
+                  "steps": [
+                    { "id": "a", "type": "http.request",
+                      "inputs": {"limit": "{{vars.threshold}}", "from": "{{vars.source}}"} }
+                  ] }
+                """, echo("http.request"));
+
+        runner.run(run.getId());
+
+        assertThat(run.getStatus()).isEqualTo(WorkflowRunEntity.STATUS_SUCCEEDED);
+        assertThat(savedSteps.get(0).getOutput().get("limit").asInt()).isEqualTo(3);
+        assertThat(savedSteps.get(0).getOutput().get("from").asText()).isEqualTo("manual");
+    }
+
+    @Test
+    void setVariableUpdatesValueForLaterSteps() throws Exception {
+        WorkflowRunner runner = runnerWith("""
+                { "name": "t", "trigger": {"type": "manual"},
+                  "variables": { "status": "pending" },
+                  "steps": [
+                    { "id": "set", "type": "control.setVariable",
+                      "inputs": {"name": "status", "value": "done"} },
+                    { "id": "after", "type": "http.request", "inputs": {"status": "{{vars.status}}"} }
+                  ] }
+                """, echo("http.request"));
+
+        runner.run(run.getId());
+
+        assertThat(run.getStatus()).isEqualTo(WorkflowRunEntity.STATUS_SUCCEEDED);
+        assertThat(savedSteps).extracting(StepRunEntity::getStepId).containsExactly("set", "after");
+        assertThat(savedSteps.get(1).getOutput().get("status").asText()).isEqualTo("done");
+    }
+
+    @Test
+    void setVariableOfUndeclaredNameFailsRun() throws Exception {
+        WorkflowRunner runner = runnerWith("""
+                { "name": "t", "trigger": {"type": "manual"},
+                  "steps": [
+                    { "id": "set", "type": "control.setVariable",
+                      "inputs": {"name": "ghost", "value": 1} }
+                  ] }
+                """, echo("http.request"));
+
+        runner.run(run.getId());
+
+        assertThat(run.getStatus()).isEqualTo(WorkflowRunEntity.STATUS_FAILED);
+        assertThat(run.getError()).contains("ghost");
     }
 
     @Test

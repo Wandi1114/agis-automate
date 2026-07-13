@@ -25,13 +25,15 @@ public class WorkflowRunner {
     private final WorkflowRunRepository runs;
     private final WorkflowRepository workflows;
     private final StepExecutor executor;
+    private final ExpressionResolver resolver;
     private final ObjectMapper mapper;
 
     public WorkflowRunner(WorkflowRunRepository runs, WorkflowRepository workflows,
-                          StepExecutor executor, ObjectMapper mapper) {
+                          StepExecutor executor, ExpressionResolver resolver, ObjectMapper mapper) {
         this.runs = runs;
         this.workflows = workflows;
         this.executor = executor;
+        this.resolver = resolver;
         this.mapper = mapper;
     }
 
@@ -55,6 +57,7 @@ public class WorkflowRunner {
             WorkflowDefinition definition =
                     mapper.treeToValue(workflow.getDefinition(), WorkflowDefinition.class);
             RunContext ctx = new RunContext(run.getTriggerPayload());
+            declareVariables(definition, ctx);
             executor.executeAll(runId, definition.getSteps(), ctx);
             run.setStatus(WorkflowRunEntity.STATUS_SUCCEEDED);
             log.info("Run {} of workflow '{}' succeeded", runId, workflow.getName());
@@ -66,5 +69,18 @@ public class WorkflowRunner {
             run.setFinishedAt(OffsetDateTime.now());
             runs.save(run);
         }
+    }
+
+    /**
+     * Declares user-defined variables before the first step runs. Initial values are
+     * resolved sequentially, so a variable may reference {@code trigger} data or
+     * variables declared above it.
+     */
+    private void declareVariables(WorkflowDefinition definition, RunContext ctx) {
+        if (definition.getVariables() == null) {
+            return;
+        }
+        definition.getVariables().forEach((name, initial) ->
+                ctx.declareVariable(name, resolver.resolve(initial, ctx)));
     }
 }

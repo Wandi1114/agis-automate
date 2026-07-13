@@ -16,6 +16,7 @@ public class StepDefinition {
 
     public static final String TYPE_IF = "control.if";
     public static final String TYPE_FOREACH = "control.foreach";
+    public static final String TYPE_SET_VARIABLE = "control.setVariable";
 
     private String id;
     private String type;
@@ -33,7 +34,7 @@ public class StepDefinition {
     private List<StepDefinition> steps;
 
     public boolean isControlStep() {
-        return TYPE_IF.equals(type) || TYPE_FOREACH.equals(type);
+        return TYPE_IF.equals(type) || TYPE_FOREACH.equals(type) || TYPE_SET_VARIABLE.equals(type);
     }
 
     public String getId() { return id; }

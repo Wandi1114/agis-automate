@@ -10,15 +10,17 @@ import java.util.regex.Pattern;
 
 /**
  * Everything an expression can reference during a run: {@code trigger},
- * {@code steps.<id>} (outputs of completed steps), and inside a foreach body,
- * {@code item} / {@code index}. Step outputs are shared across scopes; item/index
- * are looked up in the nearest enclosing loop scope.
+ * {@code steps.<id>} (outputs of completed steps), {@code vars.<name>}
+ * (user-defined variables), and inside a foreach body, {@code item} / {@code index}.
+ * Step outputs and variables are shared across scopes; item/index are looked up in
+ * the nearest enclosing loop scope.
  */
 public class RunContext {
 
     private static final Pattern INDEX = Pattern.compile("^([^\\[]*)((\\[\\d+])*)$");
 
     private final ObjectNode steps;
+    private final ObjectNode vars;
     private final JsonNode trigger;
     private final RunContext parent;
     private final JsonNode item;
@@ -26,6 +28,7 @@ public class RunContext {
 
     public RunContext(JsonNode trigger) {
         this.steps = JsonNodeFactory.instance.objectNode();
+        this.vars = JsonNodeFactory.instance.objectNode();
         this.trigger = trigger == null ? JsonNodeFactory.instance.nullNode() : trigger;
         this.parent = null;
         this.item = null;
@@ -34,6 +37,7 @@ public class RunContext {
 
     private RunContext(RunContext parent, JsonNode item, int index) {
         this.steps = parent.steps;
+        this.vars = parent.vars;
         this.trigger = parent.trigger;
         this.parent = parent;
         this.item = item;
@@ -46,6 +50,19 @@ public class RunContext {
 
     public void putStepOutput(String stepId, JsonNode output) {
         steps.set(stepId, output == null ? JsonNodeFactory.instance.nullNode() : output);
+    }
+
+    /** Declares a variable (run start) or overwrites it (control.setVariable). */
+    public void declareVariable(String name, JsonNode value) {
+        vars.set(name, value == null ? JsonNodeFactory.instance.nullNode() : value);
+    }
+
+    /** Assigns a declared variable; unknown names fail so typos surface early. */
+    public void setVariable(String name, JsonNode value) {
+        if (!vars.has(name)) {
+            throw new EngineException("Variable '" + name + "' is not declared in the workflow's 'variables'");
+        }
+        declareVariable(name, value);
     }
 
     /**
@@ -70,11 +87,12 @@ public class RunContext {
         JsonNode base = switch (name) {
             case "trigger" -> trigger;
             case "steps" -> steps;
+            case "vars" -> vars;
             case "item" -> nearestItem(fullPath);
             case "index" -> nearestIndex(fullPath);
             default -> throw new EngineException(
                     "Unknown reference '" + name + "' in expression '" + fullPath
-                            + "' (expected trigger, steps, item or index)");
+                            + "' (expected trigger, steps, vars, item or index)");
         };
         return applyIndexes(base, m.group(2), fullPath);
     }
